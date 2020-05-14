@@ -13,13 +13,13 @@ export interface IBesuTestLedgerConstructorOptions {
   rpcApiHttpPort?: number;
 }
 
-export const DEFAULT_OPTIONS = Object.freeze({
+export const BESU_TEST_LEDGER_DEFAULT_OPTIONS = Object.freeze({
   containerImageVersion: 'latest',
   containerImageName: 'petermetz/besu-all-in-one',
   rpcApiHttpPort: 8545,
 });
 
-export const OPTIONS_JOI_SCHEMA: Joi.Schema = Joi.object().keys({
+export const BESU_TEST_LEDGER_OPTIONS_JOI_SCHEMA: Joi.Schema = Joi.object().keys({
   containerImageVersion: Joi.string().min(5).required(),
   containerImageName: Joi.string().min(1).required(),
   rpcApiHttpPort: Joi.number().integer().positive().min(1024).max(65535).required(),
@@ -37,9 +37,9 @@ export class BesuTestLedger implements ITestLedger {
     if (!options) {
       throw new TypeError(`BesuTestLedger#ctor options was falsy.`);
     }
-    this.containerImageVersion = options.containerImageVersion || DEFAULT_OPTIONS.containerImageVersion;
-    this.containerImageName = options.containerImageName || DEFAULT_OPTIONS.containerImageName;
-    this.rpcApiHttpPort = options.rpcApiHttpPort || DEFAULT_OPTIONS.rpcApiHttpPort;
+    this.containerImageVersion = options.containerImageVersion || BESU_TEST_LEDGER_DEFAULT_OPTIONS.containerImageVersion;
+    this.containerImageName = options.containerImageName || BESU_TEST_LEDGER_DEFAULT_OPTIONS.containerImageName;
+    this.rpcApiHttpPort = options.rpcApiHttpPort || BESU_TEST_LEDGER_DEFAULT_OPTIONS.rpcApiHttpPort;
 
     this.validateConstructorOptions();
   }
@@ -237,7 +237,7 @@ export class BesuTestLedger implements ITestLedger {
         containerImageName: this.containerImageName,
         rpcApiHttpPort: this.rpcApiHttpPort,
       },
-      OPTIONS_JOI_SCHEMA
+      BESU_TEST_LEDGER_OPTIONS_JOI_SCHEMA
     );
 
     if (validationResult.error) {
