@@ -49,7 +49,7 @@ export class DeployContractGoSourceEndpointV1 implements IWebServiceEndpoint {
     return this.handleRequest.bind(this);
   }
 
-  public get oasPath() {
+  public get oasPath(): any {
     return OAS.paths[
       "/api/v1/plugins/@hyperledger/cactus-plugin-ledger-connector-fabric/deploy-contract-go-source"
     ];
@@ -88,7 +88,7 @@ export class DeployContractGoSourceEndpointV1 implements IWebServiceEndpoint {
     try {
       const { connector } = this.opts;
       const reqBody = req.body as DeployContractGoSourceV1Request;
-      const resBody = await connector.deployContract(reqBody);
+      const resBody = await connector.deployContractGoSourceV1(reqBody);
       res.status(HttpStatus.OK);
       res.json(resBody);
     } catch (ex) {
