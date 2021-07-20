@@ -14,6 +14,10 @@ buildscript {
         slf4j_version = constants.getProperty("slf4jVersion")
         corda_platform_version = constants.getProperty("platformVersion").toInteger()
         arrow_version = constants.getProperty("arrowVersion")
+        weaver_version = constants.getProperty("weaverVersion")
+        artifactory_username = ""
+        artifactory_password = ""
+        artifactory_url = ""
     }
 
     repositories {
@@ -50,6 +54,10 @@ allprojects {
         maven { url "https://dl.bintray.com/arrow-kt/arrow-kt/" }
         maven { url 'https://software.r3.com/artifactory/corda' }
         maven { url 'https://jitpack.io' }
+        flatDir {
+            dirs '../../../common/protos-java-kt/build/libs'
+            dirs '../../../../common/protos-java-kt/build/libs'
+        }
     }
 
     tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile) {
