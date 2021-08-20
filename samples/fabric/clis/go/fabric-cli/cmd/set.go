@@ -53,23 +53,13 @@ func init() {
 	// setCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }
 
-// return true if string array list contains the element value
-func contains(list []string, value string) bool {
-	for _, item := range list {
-		if item == value {
-			return true
-		}
-	}
-	return false
-}
-
 func set(args []string) error {
 
 	if (len(args) < 2) || (len(args) > 2) {
 		return fmt.Errorf("incorrect number of arguments")
 	}
 
-	if !contains(helpers.ValidKeys, args[0]) {
+	if !helpers.Contains(helpers.ValidKeys, args[0]) {
 		log.Infof("valid keys: %s", strings.Join(helpers.ValidKeys, ", "))
 		return fmt.Errorf("invalid env key: %s", args[0])
 	}
