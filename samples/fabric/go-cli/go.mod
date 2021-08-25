@@ -2,7 +2,7 @@ module github.com/weaver-dlt-interoperability/samples/fabric/clis/go/fabric-cli
 
 go 1.16
 
-replace github.com/hyperledger-labs/weaver-dlt-interoperability/sdks/fabric/go-sdk => ./../../../../../sdks/fabric/go-sdk
+replace github.com/hyperledger-labs/weaver-dlt-interoperability/sdks/fabric/go-sdk => ./../../../sdks/fabric/go-sdk
 
 require (
 	github.com/cloudflare/cfssl v1.4.1
