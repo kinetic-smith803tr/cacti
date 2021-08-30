@@ -2,14 +2,6 @@
 
 This chaincode contains very simple key-value recording logic, and can be used for basic integration testing in Weaver.
 
-## Prerequisites
-
-Run the following to import dependencies:
-```
-make mocks
-go mod tidy
-```
-
 ## Build the Chaincode
 
 Run:
@@ -18,8 +10,11 @@ go build
 ```
 
 ## Run Unit Tests
-
-Run:
+Using library code from this clone of Weaver:
+```
+make test-local
+```
+Using library code from Github packages:
 ```
 make test
 ```

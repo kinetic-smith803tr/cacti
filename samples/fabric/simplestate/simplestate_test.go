@@ -1,14 +1,16 @@
-package main_test
+package main
 
 import (
 	"testing"
 	"fmt"
 
 	"github.com/stretchr/testify/require"
+	wtest "github.com/hyperledger-labs/weaver-dlt-interoperability/core/network/fabric-interop-cc/libs/testutils"
 )
 
 func TestCreate(t *testing.T) {
-	ctx, chaincodeStub, ss := prepMockStub()
+	ctx, chaincodeStub := wtest.PrepMockStub()
+	ss := SmartContract{}
 
 	key := "test-key"
 	value := "test-value"
@@ -24,7 +26,8 @@ func TestCreate(t *testing.T) {
 }
 
 func TestRead(t *testing.T) {
-	ctx, chaincodeStub, ss := prepMockStub()
+	ctx, chaincodeStub := wtest.PrepMockStub()
+	ss := SmartContract{}
 
 	key := "test-key"
 	value := "test-value"
@@ -42,7 +45,8 @@ func TestRead(t *testing.T) {
 }
 
 func TestUpdate(t *testing.T) {
-	ctx, chaincodeStub, ss := prepMockStub()
+	ctx, chaincodeStub := wtest.PrepMockStub()
+	ss := SmartContract{}
 
 	key := "test-key"
 	value := "test-value"
@@ -66,7 +70,8 @@ func TestUpdate(t *testing.T) {
 }
 
 func TestDelete(t *testing.T) {
-	ctx, _, ss := prepMockStub()
+	ctx, _ := wtest.PrepMockStub()
+	ss := SmartContract{}
 
 	key := "test-key"
 
