@@ -35,7 +35,7 @@ type SmartContract struct {
 // Create adds a new entry with the specified key and value
 func (s *SmartContract) Create(ctx contractapi.TransactionContextInterface, key string, value string) error {
 	bytes := []byte(value)
-	fmt.Printf("Create called. Key: %s Value: %s", key, value)
+	fmt.Printf("Create called. Key: %s Value: %s\n", key, value)
 
 	return ctx.GetStub().PutState(key, bytes)
 }
@@ -70,7 +70,8 @@ func (s *SmartContract) Delete(ctx contractapi.TransactionContextInterface, key 
 }
 
 func main() {
-	chaincode, err := contractapi.NewChaincode(new(SmartContract))
+	sc := new(SmartContract)
+	chaincode, err := contractapi.NewChaincode(sc)
 
 	if err != nil {
 		fmt.Printf("Error create SimpleState chaincode: %s", err.Error())
