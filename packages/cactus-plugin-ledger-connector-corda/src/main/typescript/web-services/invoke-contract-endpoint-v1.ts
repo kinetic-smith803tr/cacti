@@ -12,31 +12,38 @@ import {
   IWebServiceEndpoint,
   IExpressRequestHandler,
   IEndpointAuthzOptions,
+  Configuration,
 } from "@hyperledger/cactus-core-api";
 
 import OAS from "../../json/openapi.json";
 
 import { registerWebServiceEndpoint } from "@hyperledger/cactus-core";
-import { PluginLedgerConnectorCorda } from "../plugin-ledger-connector-corda";
+import {
+  DefaultApi,
+  InvokeContractV1Request,
+  InvokeContractV1Response,
+} from "../generated/openapi/typescript-axios";
 
 export interface IInvokeContractEndpointV1Options {
   logLevel?: LogLevelDesc;
-  connector: PluginLedgerConnectorCorda;
+  apiUrl?: string;
 }
 
 export class InvokeContractEndpointV1 implements IWebServiceEndpoint {
   private readonly log: Logger;
+  private readonly apiUrl?: string;
 
   constructor(public readonly opts: IInvokeContractEndpointV1Options) {
     const fnTag = "InvokeContractEndpointV1#constructor()";
 
     Checks.truthy(opts, `${fnTag} options`);
-    Checks.truthy(opts.connector, `${fnTag} options.connector`);
 
     this.log = LoggerProvider.getOrCreate({
       label: "invoke-contract-endpoint-v1",
       level: opts.logLevel || "INFO",
     });
+
+    this.apiUrl = opts.apiUrl;
   }
 
   getAuthorizationOptionsProvider(): IAsyncProvider<IEndpointAuthzOptions> {
@@ -84,8 +91,9 @@ export class InvokeContractEndpointV1 implements IWebServiceEndpoint {
     this.log.debug(`${verbUpper} ${this.getPath()}`);
 
     try {
-      const resBody = "NOT_IMPLEMENTED";
-      res.status(501);
+      if (this.apiUrl === undefined) throw "apiUrl option is necessary";
+      const resBody = await this.callInternalContainer(req.body);
+      res.status(200);
       res.send(resBody);
     } catch (ex) {
       this.log.error(`${fnTag} failed to serve request`, ex);
@@ -93,5 +101,14 @@ export class InvokeContractEndpointV1 implements IWebServiceEndpoint {
       res.statusMessage = ex.message;
       res.json({ error: ex.stack });
     }
+  }
+
+  async callInternalContainer(
+    req: InvokeContractV1Request,
+  ): Promise<InvokeContractV1Response> {
+    const apiConfig = new Configuration({ basePath: this.apiUrl });
+    const apiClient = new DefaultApi(apiConfig);
+    const res = await apiClient.invokeContractV1(req);
+    return res.data;
   }
 }
