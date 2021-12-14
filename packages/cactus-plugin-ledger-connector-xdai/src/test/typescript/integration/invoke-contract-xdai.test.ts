@@ -92,14 +92,14 @@ test("deploys contract via .json file", async (t: Test) => {
     const deployOut = await connector.deployContract({
       keychainId: keychainPlugin.getKeychainId(),
       contractName: HelloWorldContractJson.contractName,
-      contractAbi: HelloWorldContractJson.abi,
+      // contractAbi: HelloWorldContractJson.abi,
       constructorArgs: [],
       web3SigningCredential: {
         ethAccount: whalePubKey,
         secret: whalePrivKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
       },
-      bytecode: HelloWorldContractJson.bytecode,
+      // bytecode: HelloWorldContractJson.bytecode,
       gas: 1000000,
     });
     t2.ok(deployOut, "deployContract() output is truthy OK");
@@ -124,7 +124,7 @@ test("deploys contract via .json file", async (t: Test) => {
       invocationType: EthContractInvocationType.Call,
       methodName: "sayHello",
       params: [],
-      signingCredential: {
+      web3SigningCredential: {
         ethAccount: whalePubKey,
         secret: whalePrivKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
@@ -177,7 +177,7 @@ test("deploys contract via .json file", async (t: Test) => {
       invocationType: EthContractInvocationType.Send,
       methodName: "setName",
       params: [newName],
-      signingCredential: {
+      web3SigningCredential: {
         ethAccount: testEthAccount.address,
         secret: testEthAccount.privateKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
@@ -194,7 +194,7 @@ test("deploys contract via .json file", async (t: Test) => {
         methodName: "setName",
         params: [newName],
         gas: 1000000,
-        signingCredential: {
+        web3SigningCredential: {
           ethAccount: testEthAccount.address,
           secret: testEthAccount.privateKey,
           type: Web3SigningCredentialType.PrivateKeyHex,
@@ -216,7 +216,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "getName",
       params: [],
       gas: 1000000,
-      signingCredential: {
+      web3SigningCredential: {
         ethAccount: testEthAccount.address,
         secret: testEthAccount.privateKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
@@ -231,7 +231,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "getName",
       params: [],
       gas: 1000000,
-      signingCredential: {
+      web3SigningCredential: {
         ethAccount: testEthAccount.address,
         secret: testEthAccount.privateKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
@@ -246,7 +246,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "deposit",
       params: [],
       gas: 1000000,
-      signingCredential: {
+      web3SigningCredential: {
         ethAccount: testEthAccount.address,
         secret: testEthAccount.privateKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
@@ -262,7 +262,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "getNameByIndex",
       params: [0],
       gas: 1000000,
-      signingCredential: {
+      web3SigningCredential: {
         ethAccount: testEthAccount.address,
         secret: testEthAccount.privateKey,
         type: Web3SigningCredentialType.PrivateKeyHex,
@@ -279,7 +279,7 @@ test("deploys contract via .json file", async (t: Test) => {
 
   test("invoke Web3SigningCredentialType.CACTUSKEYCHAINREF", async (t2: Test) => {
     const newName = `DrCactus${uuidv4()}`;
-    const signingCredential: Web3SigningCredentialCactusKeychainRef = {
+    const web3SigningCredential: Web3SigningCredentialCactusKeychainRef = {
       ethAccount: testEthAccount.address,
       keychainEntryKey,
       keychainId: keychainPlugin.getKeychainId(),
@@ -293,7 +293,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "setName",
       params: [newName],
       gas: 1000000,
-      signingCredential,
+      web3SigningCredential,
       nonce: 4,
     });
     t2.ok(setNameOut, "setName() invocation #1 output is truthy OK");
@@ -306,7 +306,7 @@ test("deploys contract via .json file", async (t: Test) => {
         methodName: "setName",
         params: [newName],
         gas: 1000000,
-        signingCredential,
+        web3SigningCredential,
         nonce: 4,
       });
       t2.ifError(setNameOutInvalid.transactionReceipt);
@@ -325,7 +325,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "getName",
       params: [],
       gas: 1000000,
-      signingCredential,
+      web3SigningCredential,
     });
     t2.equal(getNameOut, newName, `getName() output reflects the update OK`);
 
@@ -336,7 +336,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "getName",
       params: [],
       gas: 1000000,
-      signingCredential,
+      web3SigningCredential,
     });
     t2.ok(getNameOut2, "getName() invocation #2 output is truthy OK");
 
@@ -347,7 +347,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "deposit",
       params: [],
       gas: 1000000,
-      signingCredential,
+      web3SigningCredential,
       value: 10,
     });
     t2.ok(response, "deposit() payable invocation output is truthy OK");
@@ -359,7 +359,7 @@ test("deploys contract via .json file", async (t: Test) => {
       methodName: "getNameByIndex",
       params: [1],
       gas: 1000000,
-      signingCredential,
+      web3SigningCredential,
     });
     t2.equal(
       callOut,
