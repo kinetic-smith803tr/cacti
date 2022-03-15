@@ -2,285 +2,177 @@ import { LoggerProvider } from "@hyperledger/cactus-common";
 import {
   LockEvidenceV1Request,
   LockEvidenceV1Response,
-  TransferCommenceV1Request,
-  TransferCommenceV1Response,
 } from "../../generated/openapi/typescript-axios";
-import { OdapGateway } from "../odap-gateway";
+import { OdapMessageType, PluginOdapGateway } from "../plugin-odap-gateway";
 import { SHA256 } from "crypto-js";
-import secp256k1 from "secp256k1";
+
 const log = LoggerProvider.getOrCreate({
   level: "INFO",
   label: "odap-lock-evidence-helper",
 });
-export async function lockEvidenceTransferCommence(
-  req: TransferCommenceV1Request,
-  odap: OdapGateway,
-): Promise<TransferCommenceV1Response> {
-  const fnTag = `${odap.className}#lockEvidenceTransferCommence()`;
-  log.info(
-    `server gate way receive lock evidence transfer commence request: ${JSON.stringify(
-      req,
-    )}`,
-  );
-  const commenceReqHash = SHA256(JSON.stringify(req)).toString();
-  await checkValidtransferCommenceRequest(req, req.sessionID, odap);
-
-  const ack: TransferCommenceV1Response = {
-    messageType: "urn:ietf:odap:msgtype:transfer-commenceack-msg",
-    clientIdentityPubkey: req.clientIdentityPubkey,
-    serverIdentityPubkey: req.serverIdentityPubkey,
-    hashCommenceRequest: commenceReqHash,
-    serverSignature: "",
-  };
-  const serverSignature = await odap.odapGatewaySign(JSON.stringify(ack));
-  ack.serverSignature = odap.bufArray2HexStr(serverSignature);
-  await storeDataAfterTransferCommence(req, ack, req.sessionID, odap);
-  const sessionData = odap.sessions.get(req.sessionID);
-  if (sessionData == undefined) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag}, sessionID is not valid`);
-  }
-  sessionData.step = 0;
-  await odap.odapLog(
-    {
-      phase: "transfer-commence",
-      operation: "prepare-ack",
-      step: sessionData.step.toString(),
-      nodes: `${odap.pubKey}->${req.clientIdentityPubkey}`,
-    },
-    `${req.sessionID}-${sessionData.step.toString()}`,
-  );
-  sessionData.step++;
-  odap.sessions.set(req.sessionID, sessionData);
-  return ack;
-}
-
-async function checkValidtransferCommenceRequest(
-  req: TransferCommenceV1Request,
-  sessionID: string,
-  odap: OdapGateway,
-): Promise<void> {
-  const fnTag = `${odap.className}#checkValidtransferCommenceRequest()`;
-  if (req.messageType != "urn:ietf:odap:msgtype:transfer-commence-msg") {
-    throw new Error(`${fnTag}, wrong message type for transfer commence`);
-  }
-
-  const clientSignature = new Uint8Array(
-    Buffer.from(req.clientSignature, "hex"),
-  );
-  const clientPubkey = new Uint8Array(
-    Buffer.from(req.clientIdentityPubkey, "hex"),
-  );
-  log.info(JSON.stringify(req));
-  const reqForClientSignatureVerification = req;
-  reqForClientSignatureVerification.clientSignature = "";
-  if (
-    !secp256k1.ecdsaVerify(
-      clientSignature,
-      Buffer.from(
-        SHA256(JSON.stringify(reqForClientSignatureVerification)).toString(),
-        "hex",
-      ),
-      clientPubkey,
-    )
-  ) {
-    throw new Error(`${fnTag}, signature verify failed`);
-  }
-
-  if (!odap.supportedDltIDs.includes(req.senderDltSystem)) {
-    throw new Error(
-      `${fnTag}, sender dlt system is not supported in this gateway`,
-    );
-  }
-
-  if (!odap.supportedDltIDs.includes(req.recipientDltSystem)) {
-    throw new Error(
-      `${fnTag}, recipient dlt system is not supported in this gateway`,
-    );
-  }
-
-  const sessionData = odap.sessions.get(sessionID);
-  if (sessionData === undefined) {
-    throw new Error(`${fnTag}, sessionID non exist`);
-  }
-
-  const isPrevMsgHash: boolean =
-    sessionData.initializationMsgHash !== undefined &&
-    sessionData.initializationMsgHash == req.hashPrevMessage;
-  if (!isPrevMsgHash) {
-    throw new Error(`${fnTag}, previous message hash not match`);
-  }
-
-  if (sessionData.assetProfile === undefined) {
-    throw new Error(`${fnTag}, assetProfile not sent from previous request`);
-  }
-
-  const assetProfileHash = SHA256(
-    JSON.stringify(sessionData.assetProfile),
-  ).toString();
-  const isAssetProfileHashMatch = assetProfileHash === req.hashAssetProfile;
-  if (!isAssetProfileHashMatch) {
-    throw new Error(`${fnTag}, assetProfile hash not match`);
-  }
-}
-async function storeDataAfterTransferCommence(
-  msg: TransferCommenceV1Request,
-  ack: TransferCommenceV1Response,
-  sessionID: string,
-  odap: OdapGateway,
-): Promise<void> {
-  const fnTag = `${odap.className}#()storeDataAfterTransferCommence`;
-  if (!odap.sessions.has(sessionID)) {
-    throw new Error(`${fnTag}, sessionID not exist`);
-  }
-
-  const sessionData = odap.sessions.get(sessionID);
-  if (sessionData === undefined) {
-    throw new Error(`${fnTag}, session data undefined`);
-  }
-
-  sessionData.clientDltSystem = msg.senderDltSystem;
-  sessionData.serverDltSystem = msg.recipientDltSystem;
-
-  sessionData.clientSignatureForCommenceReq = msg.clientSignature;
-  sessionData.serverSignatureForCommenceAck = ack.serverSignature;
-
-  sessionData.originatorPubkey = msg.originatorPubkey;
-  sessionData.beneficiaryPubkey = msg.beneficiaryPubkey;
-  sessionData.serverIdentityPubkey = msg.serverIdentityPubkey;
-  sessionData.clientIdentityPubkey = msg.clientIdentityPubkey;
-
-  sessionData.commenceReqHash = ack.hashCommenceRequest;
-  sessionData.commenceAckHash = SHA256(JSON.stringify(ack)).toString();
-
-  odap.sessions.set(sessionID, sessionData);
-}
 
 export async function lockEvidence(
-  req: LockEvidenceV1Request,
-  odap: OdapGateway,
+  request: LockEvidenceV1Request,
+  odap: PluginOdapGateway,
 ): Promise<LockEvidenceV1Response> {
   const fnTag = `${odap.className}#lockEvidence()`;
   log.info(
-    `server gate way receive lock evidence request: ${JSON.stringify(req)}`,
+    `server gateway receives LockEvidenceRequestMessage: ${JSON.stringify(
+      request,
+    )}`,
   );
-  const lockEvidenceReqHash = SHA256(JSON.stringify(req)).toString();
-  await checkValidLockEvidenceRequest(req, req.sessionID, odap);
 
-  const ack: LockEvidenceV1Response = {
-    messageType: "urn:ietf:odap:msgtype:lock-evidence-req-msg",
-    clientIdentityPubkey: req.clientIdentityPubkey,
-    serverIdentityPubkey: req.serverIdentityPubkey,
-    hashLockEvidenceRequest: lockEvidenceReqHash,
-    serverSignature: "",
-  };
-  const serverSignature = await odap.odapGatewaySign(JSON.stringify(ack));
-  ack.serverSignature = odap.bufArray2HexStr(serverSignature);
-  await storeDataAfterLockEvidenceRequest(req, ack, req.sessionID, odap);
-  const sessionData = odap.sessions.get(req.sessionID);
-  if (sessionData == undefined) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag}, sessionID is not valid`);
+  const sessionData = odap.sessions.get(request.sessionID);
+  if (sessionData == undefined || sessionData.step == undefined) {
+    throw new Error(
+      `${fnTag}, session Id does not correspond to any open session`,
+    );
   }
-  sessionData.step = 0;
-  await odap.odapLog(
+
+  await odap.storeOdapLog(
     {
-      phase: "lock-evidence",
-      operation: "prepare-ack",
+      phase: "p2",
       step: sessionData.step.toString(),
-      nodes: `${odap.pubKey}->${req.clientIdentityPubkey}`,
+      type: "exec",
+      operation: "lock",
+      nodes: `${odap.pubKey}`,
     },
-    `${req.sessionID}-${sessionData.step.toString()}`,
+    `${sessionData.id}-${sessionData.step.toString()}`,
   );
+
+  // Calculate the hash here to avoid changing the object and the hash
+  const lockEvidenceRequestMessageHash = SHA256(
+    JSON.stringify(request),
+  ).toString();
+
+  log.info(
+    `LockEvidenceRequestMessage hash is: ${lockEvidenceRequestMessageHash}`,
+  );
+
+  await checkValidLockEvidenceRequest(request, odap);
+
+  await odap.storeOdapLog(
+    {
+      phase: "p2",
+      step: sessionData.step.toString(),
+      type: "done",
+      operation: "lock",
+      nodes: `${odap.pubKey}`,
+    },
+    `${sessionData.id}-${sessionData.step.toString()}`,
+  );
+
+  const lockEvidenceResponseMessage: LockEvidenceV1Response = {
+    messageType: OdapMessageType.LockEvidenceResponse,
+    clientIdentityPubkey: request.clientIdentityPubkey,
+    serverIdentityPubkey: request.serverIdentityPubkey,
+    hashLockEvidenceRequest: lockEvidenceRequestMessageHash,
+    // server transfer number
+    serverSignature: "",
+    sequenceNumber: request.sequenceNumber,
+  };
+
+  lockEvidenceResponseMessage.serverSignature = odap.bufArray2HexStr(
+    await odap.sign(JSON.stringify(lockEvidenceResponseMessage)),
+  );
+
+  storeSessionData(request, lockEvidenceResponseMessage, odap);
+
+  await odap.storeOdapLog(
+    {
+      phase: "p2",
+      step: sessionData.step.toString(),
+      type: "ack",
+      operation: "lock",
+      nodes: `${odap.pubKey}->${request.clientIdentityPubkey}`,
+    },
+    `${sessionData.id}-${sessionData.step.toString()}`,
+  );
+
   sessionData.step++;
-  odap.sessions.set(req.sessionID, sessionData);
-  return ack;
+
+  return lockEvidenceResponseMessage;
 }
+
 async function checkValidLockEvidenceRequest(
-  req: LockEvidenceV1Request,
-  sessionID: string,
-  odap: OdapGateway,
+  request: LockEvidenceV1Request,
+  odap: PluginOdapGateway,
 ): Promise<void> {
   const fnTag = `${odap.className}#checkValidLockEvidenceRequest()`;
 
-  if (req.messageType != "urn:ietf:odap:msgtype:lock-evidence-req-msg") {
-    await odap.Revert(sessionID);
-    throw new Error(`${fnTag}, wrong message type for lock evidence`);
+  if (request.messageType != OdapMessageType.LockEvidenceRequest) {
+    throw new Error(`${fnTag}, wrong message type for LockEvidenceRequest`);
   }
 
-  const clientSignature = new Uint8Array(
-    Buffer.from(req.clientSignature, "hex"),
+  const sourceClientSignature = new Uint8Array(
+    Buffer.from(request.clientSignature, "hex"),
   );
 
-  const clientPubkey = new Uint8Array(
-    Buffer.from(req.clientIdentityPubkey, "hex"),
+  const sourceClientPubkey = new Uint8Array(
+    Buffer.from(request.clientIdentityPubkey, "hex"),
   );
 
-  const reqForClientSignatureVerification = req;
-  reqForClientSignatureVerification.clientSignature = "";
+  const signature = request.clientSignature;
+  request.clientSignature = "";
   if (
-    !secp256k1.ecdsaVerify(
-      clientSignature,
-      Buffer.from(
-        SHA256(JSON.stringify(reqForClientSignatureVerification)).toString(),
-        `hex`,
-      ),
-      clientPubkey,
+    !odap.verifySignature(
+      JSON.stringify(request),
+      sourceClientSignature,
+      sourceClientPubkey,
     )
   ) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag}, signature verify failed`);
+    await odap.Revert(request.sessionID);
+    throw new Error(
+      `${fnTag}, LockEvidenceRequest message signature verification failed`,
+    );
+  }
+  request.clientSignature = signature;
+
+  if (
+    request.lockEvidenceClaim == undefined ||
+    new Date() > new Date(request.lockEvidenceExpiration)
+  ) {
+    await odap.Revert(request.sessionID);
+    throw new Error(`${fnTag}, invalid or expired lock evidence claim`);
   }
 
-  const isLockEvidenceClaimValid = await checkValidLockEvidenceClaim(
-    req.lockEvidenceClaim,
-  );
-  if (!isLockEvidenceClaimValid) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag} invalid of server identity pubkey`);
-  }
-  const sessionData = odap.sessions.get(sessionID);
+  const sessionData = odap.sessions.get(request.sessionID);
   if (sessionData === undefined) {
-    await odap.Revert(req.sessionID);
     throw new Error(`${fnTag}, sessionID non exist`);
   }
 
-  const isPrevAckHash: boolean =
-    sessionData.commenceAckHash !== undefined &&
-    sessionData.commenceAckHash == req.hashCommenceAckRequest;
-  if (!isPrevAckHash) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag}, previous ack hash not match`);
+  if (
+    sessionData.transferCommenceMessageResponseHash !=
+    request.hashCommenceAckRequest
+  ) {
+    await odap.Revert(request.sessionID);
+    throw new Error(`${fnTag}, previous message hash does not match`);
   }
 }
 
-async function checkValidLockEvidenceClaim(
-  lockEvidenceClaim: string,
-): Promise<boolean> {
-  return lockEvidenceClaim !== undefined;
-}
-async function storeDataAfterLockEvidenceRequest(
-  req: LockEvidenceV1Request,
-  ack: LockEvidenceV1Response,
-  sessionID: string,
-  odap: OdapGateway,
-): Promise<void> {
-  const fnTag = `${odap.className}#()storeDataAfterLockEvidenceRequest`;
-  if (!odap.sessions.has(sessionID)) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag}, sessionID not exist`);
+function storeSessionData(
+  request: LockEvidenceV1Request,
+  response: LockEvidenceV1Response,
+  odap: PluginOdapGateway,
+): void {
+  const fnTag = `${odap.className}#()storeSessionData`;
+  const sessionData = odap.sessions.get(request.sessionID);
+
+  if (sessionData == undefined) {
+    throw new Error(`${fnTag}, session data is undefined`);
   }
 
-  const sessionData = odap.sessions.get(sessionID);
-  if (sessionData === undefined) {
-    await odap.Revert(req.sessionID);
-    throw new Error(`${fnTag}, session data undefined`);
-  }
+  sessionData.lockEvidenceResponseMessageHash = SHA256(
+    JSON.stringify(response),
+  ).toString();
+  sessionData.lockEvidenceRequestMessageHash = SHA256(
+    JSON.stringify(request),
+  ).toString();
 
-  sessionData.lockEvidenceClaim = req.lockEvidenceClaim;
-  sessionData.clientSignatureForLockEvidence = req.clientSignature;
-  sessionData.lockEvidenceAckHash = SHA256(JSON.stringify(ack)).toString();
-  sessionData.serverSignatureForLockEvidence = ack.serverSignature;
+  sessionData.clientSignatureLockEvidenceRequestMessage =
+    request.clientSignature;
+  sessionData.serverSignatureLockEvidenceResponseMessage =
+    response.serverSignature;
 
-  odap.sessions.set(sessionID, sessionData);
+  odap.sessions.set(request.sessionID, sessionData);
 }
