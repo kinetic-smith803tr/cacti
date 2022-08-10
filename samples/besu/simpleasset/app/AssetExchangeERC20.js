@@ -40,10 +40,10 @@ async function getContractInstance(provider, pathToJson){
 
 // Initialization of the parameters
 async function init(provider1, provider2, contractOwner1, contractOwner2, Alice1, Bob2, tokenSupply, senderInitialBalance) {
-	interopContract1 = await getContractInstance(provider1,'../build/contracts/InteroperationBaseClassERC20.json').catch(function () {
+	interopContract1 = await getContractInstance(provider1,'../build/contracts/AssetExchangeContract.json').catch(function () {
 		console.log("Failed getting interopContract1!");
 	})
-	interopContract2 = await getContractInstance(provider2,'../build/contracts/InteroperationBaseClassERC20.json').catch(function () {
+	interopContract2 = await getContractInstance(provider2,'../build/contracts/AssetExchangeContract.json').catch(function () {
 		console.log("Failed getting interopContract2!");
 	})
 
@@ -74,10 +74,10 @@ async function init(provider1, provider2, contractOwner1, contractOwner2, Alice1
 // used when locking it
 async function claimToken(interopContract, lockContractId, recipient, preimage) {
 	console.log("\n Claiming %s using preimage: %o", lockContractId, preimage)
-	var claimStatus = await interopContract.claimFungibleAsset(lockContractId, preimage, {
+	var claimStatus = await interopContract.claimAsset(lockContractId, preimage, {
 		from: recipient
     }).catch(function () {
-		console.log("claimFungibleAsset threw an error");
+		console.log("claimAsset threw an error");
 		claimStatus = false
 	})
 
@@ -87,10 +87,10 @@ async function claimToken(interopContract, lockContractId, recipient, preimage) 
 
 // Unlock function of a locked fungible asset/token 
 async function unlockToken(interopContract, lockContractId, sender) {
-	var unlockStatus = await interopContract.unlockFungibleAsset(lockContractId, {
+	var unlockStatus = await interopContract.unlockAsset(lockContractId, {
         	from: sender
 	}).catch(function () {
-		console.log("unlockFungibleAsset threw an error");
+		console.log("unlockAsset threw an error");
 		unlockStatus = false
 	})
 
@@ -110,7 +110,7 @@ async function lockToken(sender, recipient, tokenContract, tokenAmount, interopC
 		return false
 	})
     
-	var lockStatus = interopContract.lockFungibleAsset(
+	var lockStatus = interopContract.lockAsset(
       		recipient,
 	      	tokenContract.address,
       		tokenAmount,
@@ -120,7 +120,7 @@ async function lockToken(sender, recipient, tokenContract, tokenAmount, interopC
         		from: sender
 	      	}
 	).catch(function () {
- 		console.log("lockFungibleAsset threw an error");
+ 		console.log("lockAsset threw an error");
 		lockStatus = false
 	})
 
