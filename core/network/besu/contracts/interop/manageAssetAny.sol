@@ -57,7 +57,7 @@ contract AssetExchangeContract is ERC1155Holder {
         bytes32 indexed lockContractId
     );
 
-    // The sender locks a fungible asset with a hash lock and an expiry time
+    // The sender locks a  asset with a hash lock and an expiry time
     function lockAsset(
         address receiver,
         address assetContract,
@@ -189,10 +189,7 @@ contract AssetExchangeContract is ERC1155Holder {
     }
 
     // Unlocking and reclaiming a locked asset for the sender after the expiration time. Can be called by anyone, not just the sender.
-    function unlockAsset(bytes32 lockContractId)
-        external
-        returns (bool)
-    {
+    function unlockAsset(bytes32 lockContractId) external returns (bool) {
         LockContract storage c = lockContracts[lockContractId];
 
         // Validation checks
@@ -212,6 +209,20 @@ contract AssetExchangeContract is ERC1155Holder {
             tokenId: c.tokenId,
             data: c.data
         });
+        c.assetContract.call(
+            abi.encodeWithSignature(
+                "approve(address,uint256)",
+                c.assetContract,
+                c.amount
+            )
+        );
+        c.assetContract.call(
+            abi.encodeWithSignature(
+                "setApprovalForAll(address,bool)",
+                c.assetContract,
+                true
+            )
+        );
         bool transferStatus = transferInterface(c.assetContract)
             .transferInterop(transInfo);
         require(
@@ -225,7 +236,7 @@ contract AssetExchangeContract is ERC1155Holder {
     }
 
     // Function to check if there is an active contract with the input lockContractId.
-    function isFungibleAssetLocked(bytes32 lockContractId)
+    function isAssetLocked(bytes32 lockContractId)
         external
         view
         returns (bool)
