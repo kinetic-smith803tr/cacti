@@ -44,7 +44,6 @@ async function createEthereumConnector() {
 
   ethereumConnectorPlugin = new PluginLedgerConnectorEthereum({
     instanceId: `ethElectricityTrade-${uuidv4()}`,
-    rpcApiHttpHost: config.electricityTradeInfo.ethereum.gethURL, // TODO - remove
     rpcApiWsHost: config.electricityTradeInfo.ethereum.gethURL,
     logLevel: config.logLevel,
     pluginRegistry: new PluginRegistry({ plugins: [keychainPlugin] }),
