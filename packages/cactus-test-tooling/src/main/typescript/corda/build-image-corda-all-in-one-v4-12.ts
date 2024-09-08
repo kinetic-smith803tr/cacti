@@ -24,7 +24,7 @@ export async function buildImageCordaAllInOneV412(
   const logLevel: LogLevelDesc = req.logLevel || "WARN";
   const log = LoggerProvider.getOrCreate({
     level: logLevel,
-    label: "build-image-connector-corda-server.ts",
+    label: "build-image-corda-all-in-one-v4-12.ts",
   });
   const projectRoot = path.join(__dirname, "../../../../../../../");
 
